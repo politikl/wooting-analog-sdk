@@ -20,11 +20,11 @@ int initialise(void const *callback_data, device_event callback) {
   initialised = true;
   // deviceInfo = new_device_info(5,6, "Yeet", "Yeet", 7,
   // WootingAnalog_DeviceType_Keyboard);
-  deviceInfo.vendor_id = 5;
-  deviceInfo.product_id = 6;
+  deviceInfo.vendor_id = 0x31e3;
+  deviceInfo.product_id = NULL;
   deviceInfo.device_name = "Yeet";
   deviceInfo.manufacturer_name = "Yeet";
-  deviceInfo.device_id = 7;
+  deviceInfo.device_id = 0;
   deviceInfo.device_type = WootingAnalog_DeviceType_Keyboard;
 
   return 1;

@@ -1,5 +1,6 @@
 use crate::keycode::*;
 use crate::plugin::c::CPlugin;
+use crate::plugin::WootingPlugin;
 use crate::plugin::ANALOG_SDK_PLUGIN_VERSION;
 use crate::plugin::DEFAULT_PLUGIN_DIR;
 use crate::DeviceEventType;
@@ -139,6 +140,8 @@ impl AnalogSDK {
                 }
             }
         }
+
+        self.load_wooting_plugin();
 
         let mut plugins_initialised = 0;
         let mut device_no: u32 = 0;
@@ -310,6 +313,11 @@ impl AnalogSDK {
         }
 
         Ok(())
+    }
+
+    fn load_wooting_plugin(&mut self) {
+        let plugin = WootingPlugin::new();
+        self.plugins.push(Box::new(plugin));
     }
 
     pub fn set_device_event_cb(

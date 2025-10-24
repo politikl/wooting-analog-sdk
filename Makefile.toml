@@ -68,7 +68,7 @@ script_extension = "ps1"
 script = [
 '''
 echo "Requesting admin powershell to install the wooting-analog-sdk"
-$command = "New-Item -ItemType 'directory' -Force '${env:SDK_INSTALL_PATH}'; Copy-Item '${env:CARGO_MAKE_WORKING_DIRECTORY}\target\debug\${env:FILENAME}' '${env:SDK_INSTALL_PATH}\${env:FILENAME}' -Force"
+$command = "New-Item -ItemType 'directory' -Force '${env:SDK_INSTALL_PATH}'; Copy-Item '${env:CARGO_MAKE_WORKING_DIRECTORY}\target\debug\${env:FILENAME}' '${env:SDK_INSTALL_PATH}\${env:FILENAME}' -Force; Copy-Item '${env:CARGO_MAKE_WORKING_DIRECTORY}\target\debug\${env:FILENAME}.lib' '${env:SDK_INSTALL_PATH}\${env:FILENAME}.lib' -Force"
 echo $command
 Start-Process PowerShell.exe -ArgumentList $command -Wait -Verb RunAs
 '''

@@ -1,4 +1,4 @@
-use std::{fs, io, env, path::PathBuf};
+use std::{env, fs, io, path::PathBuf};
 
 const TEST_PLUGIN_DIR: &str = "test_c_plugin";
 
@@ -10,7 +10,12 @@ fn main() -> io::Result<()> {
     let out_dir = source_dir.join("build");
 
     fs::create_dir_all(out_dir)?;
-    
+
+    println!(
+        "cargo:rerun-if-changed={}",
+        source_dir.join("src").join("plugin.c").display()
+    );
+
     cmake::Config::new(&source_dir)
         .no_build_target(true)
         .out_dir(&source_dir)

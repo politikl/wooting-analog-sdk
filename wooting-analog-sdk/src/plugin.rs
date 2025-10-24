@@ -89,7 +89,7 @@ macro_rules! declare_plugin {
     };
 }
 
-const ANALOG_BUFFER_SIZE: usize = 48;
+const ANALOG_BUFFER_SIZE: usize = 64;
 const ANALOG_MAX_SIZE: usize = 40;
 const WOOTING_VID: u16 = 0x31e3;
 const WOOTING_PID_MODE_MASK: u16 = 0xFFF0;
@@ -151,20 +151,50 @@ trait DeviceImplementation: objekt::Clone + Send {
             }
         }
         //println!("{:?}", buffer);
-        Ok(Some(
-            buffer
-                .chunks_exact(3) //Split it into groups of 3 as the analog report is in the format of 2 byte code + 1 byte analog value
-                .take(max_length) //Only take up to the max length of results. Doing this
-                .filter(|&s| s[2] != 0) //Get rid of entries where the analog value is 0
-                .map(|s| {
-                    (
-                        ((u16::from(s[0])) << 8) | u16::from(s[1]), // Convert the first 2 bytes into the u16 code
-                        self.analog_value_to_float(s[2]), //Convert the remaining byte into the float analog value
-                    )
-                })
-                .collect(),
-        ))
-        .into()
+        if device.get_device_info().unwrap().usage_page() == 0xFF54 {
+            Ok(Some(
+                buffer
+                    .chunks_exact(3) //Split it into groups of 3 as the analog report is in the format of 2 byte code + 1 byte analog value
+                    .take(max_length) //Only take up to the max length of results. Doing this
+                    .filter(|&s| s[2] != 0) //Get rid of entries where the analog value is 0
+                    .map(|s| {
+                        (
+                            ((u16::from(s[0])) << 8) | u16::from(s[1]), // Convert the first 2 bytes into the u16 code
+                            self.analog_value_to_float(s[2]), //Convert the remaining byte into the float analog value
+                        )
+                    })
+                    .collect(),
+            ))
+            .into()
+        } else {
+            Ok(Some(
+                buffer
+                    .chunks_exact(4) //Split it into groups of 3 as the analog report is in the format of 2 byte code + 1 byte analog value
+                    .take(max_length) //Only take up to the max length of results. Doing this
+                    .filter(|&s| s[3] != 0) //Get rid of entries where the analog value is 0
+                    .map(|s| {
+                        let matrix_pos = s[0];
+                        let packed = s[1];
+                        let key = s[2];
+                        let value = s[3];
+
+                        let _row = matrix_pos & 0x07;
+                        let _col = matrix_pos >> 3;
+                        let _actuated = (packed & 0x01) != 0;
+                        let _akc_active = ((packed >> 1) & 0x01) != 0;
+                        let _rt_active = ((packed >> 2) & 0x01) != 0;
+                        let _reserved = packed >> 3;
+                        let _key_set = (packed >> 4) & 0x04;
+
+                        (
+                            u16::from(key),                    // Convert the first 2 bytes into the u16 code
+                            self.analog_value_to_float(value), //Convert the remaining byte into the float analog value
+                        )
+                    })
+                    .collect(),
+            ))
+            .into()
+        }
     }
 
     /// Get the unique device ID from the given `device_info`
@@ -224,6 +254,20 @@ impl DeviceImplementation for WootingNewFirmware {
             vid: WOOTING_VID,
             pid: None,
             usage_page: 0xFF54,
+            has_modes: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone)]
+struct WootingAnalogV2();
+
+impl DeviceImplementation for WootingAnalogV2 {
+    fn device_hardware_id(&self) -> DeviceHardwareID {
+        DeviceHardwareID {
+            vid: WOOTING_VID,
+            pid: None,
+            usage_page: 0xFF53,
             has_modes: true,
         }
     }
@@ -352,7 +396,7 @@ pub struct WootingPlugin {
 
 const PLUGIN_NAME: &str = "Wooting Official Plugin";
 impl WootingPlugin {
-    fn new() -> Self {
+    pub(crate) fn new() -> Self {
         WootingPlugin {
             initialised: Arc::new(false.into()),
             device_event_cb: Arc::new(Mutex::new(None)),
@@ -429,6 +473,7 @@ impl WootingPlugin {
             Box::new(WootingOne()),
             Box::new(WootingTwo()),
             Box::new(WootingNewFirmware()),
+            Box::new(WootingAnalogV2()),
         ];
         let mut hid = match HidApi::new_without_enumerate() {
             Ok(mut api) => {
